@@ -1,5 +1,5 @@
 "use client";
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 
 export default function ModuloJefeGuardia() {
@@ -17,17 +17,45 @@ export default function ModuloJefeGuardia() {
     "guardia_3": { clave: "bomberos_c2026", nombre: "GUARDIA 3" },
   };
 
+  // COMPROBACIÓN AUTOMÁTICA AL CARGAR / IR ATRÁS EN NAVEGADOR
+  useEffect(() => {
+    const sesion = localStorage.getItem("sesionJefeGuardia");
+    const guardiaGuardada = localStorage.getItem("guardiaActiva");
+    
+    if (sesion === "true" && guardiaGuardada) {
+      setGuardiaActiva(guardiaGuardada);
+      setIsAuthenticated(true);
+    }
+  }, []);
+
   const manejarLogin = (e: React.FormEvent) => {
     e.preventDefault();
     const cuentaClean = usuario.trim().toLowerCase();
 
     if (cuentasGuardia[cuentaClean] && cuentasGuardia[cuentaClean].clave === password) {
-      setGuardiaActiva(cuentasGuardia[cuentaClean].nombre);
+      const nombreGuardia = cuentasGuardia[cuentaClean].nombre;
+      
+      // Guardar en almacenamiento local para no perder sesión
+      localStorage.setItem("sesionJefeGuardia", "true");
+      localStorage.setItem("guardiaActiva", nombreGuardia);
+
+      setGuardiaActiva(nombreGuardia);
       setIsAuthenticated(true);
       setErrorLogin("");
     } else {
       setErrorLogin("Usuario o contraseña incorrectos");
     }
+  };
+
+  const cerrarSesion = () => {
+    // Limpiar almacenamiento local al cerrar sesión
+    localStorage.removeItem("sesionJefeGuardia");
+    localStorage.removeItem("guardiaActiva");
+    
+    setIsAuthenticated(false);
+    setUsuario("");
+    setPassword("");
+    setGuardiaActiva("");
   };
 
   // 1. VISTA DE LOGIN (SI NO ESTÁ AUTENTICADO)
@@ -45,7 +73,7 @@ export default function ModuloJefeGuardia() {
           <form onSubmit={manejarLogin} className="space-y-4 text-left">
             <div>
               <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-1">Código de Usuario</label>
-              <input type="text" value={usuario} onChange={(e) => setUsuario(e.target.value)} placeholder="ej: guardia_a" required
+              <input type="text" value={usuario} onChange={(e) => setUsuario(e.target.value)} placeholder="ej: guardia_1" required
                      className="w-full p-3.5 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-700 outline-none focus:border-red-600 text-sm" />
             </div>
 
@@ -144,7 +172,7 @@ export default function ModuloJefeGuardia() {
 
         {/* BOTÓN SALIR / CERRAR SESIÓN */}
         <div className="pt-6 flex flex-col gap-2">
-          <button onClick={() => { setIsAuthenticated(false); setUsuario(""); setPassword(""); }}
+          <button onClick={cerrarSesion}
                   className="w-full text-center py-3.5 bg-red-50 text-red-700 font-black text-xs uppercase tracking-widest rounded-2xl border border-red-200 shadow-sm hover:bg-red-100 transition-all">
             🚪 Cerrar Sesión del Turno
           </button>
