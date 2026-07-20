@@ -8,8 +8,8 @@ export default function TalentoHumanoPortal() {
   const [password, setPassword] = useState("");
   const [errorLogin, setErrorLogin] = useState("");
 
-  // Inicia por defecto en 'auditoria'
-  const [tabActivo, setTabActivo] = useState<'partes' | 'permisos' | 'informes' | 'auditoria'>('auditoria');
+  // Pestaña activa: inicia por defecto en 'notificaciones'
+  const [tabActivo, setTabActivo] = useState<'notificaciones' | 'auditoria' | 'partes' | 'permisos' | 'informes'>('notificaciones');
   
   // Filtros de búsqueda
   const [busquedaFecha, setBusquedaFecha] = useState("");
@@ -22,6 +22,40 @@ export default function TalentoHumanoPortal() {
       setIsAuthenticated(true);
     }
   }, []);
+
+  // Lista simulada de notificaciones / alertas recibidas
+  const [notificaciones] = useState([
+    {
+      id: "NOT-001",
+      tipo: "PERMISO",
+      titulo: "Nueva Solicitud de Permiso (Anexo 8)",
+      detalle: "Cabo Juan Pérez solicita permiso de salida por cita médica (09:00 - 11:00).",
+      fecha: "Hace 15 min",
+      guardia: "GUARDIA 1",
+      estado: "PENDIENTE",
+      accionTab: "permisos" as const
+    },
+    {
+      id: "NOT-002",
+      tipo: "INFORME",
+      titulo: "Informe de Guardia Recibido",
+      detalle: "El Jefe de la Guardia 1 ha enviado la calificación de tropa (8/8) y estado de unidades.",
+      fecha: "Hace 1 hora",
+      guardia: "GUARDIA 1",
+      estado: "NUEVO",
+      accionTab: "informes" as const
+    },
+    {
+      id: "NOT-003",
+      tipo: "PARTE",
+      titulo: "Nuevo Parte de Emergencia Atendido",
+      detalle: "Registro PARTE-2026-001: Incendio Estructural en Av. Guayaquil.",
+      fecha: "Hace 2 horas",
+      guardia: "GUARDIA 1",
+      estado: "LEÍDO",
+      accionTab: "partes" as const
+    }
+  ]);
 
   // Historial simulado de auditorías
   const [historialAuditorias] = useState([
@@ -47,7 +81,7 @@ export default function TalentoHumanoPortal() {
   const manejarLogin = (e: React.FormEvent) => {
     e.preventDefault();
     if (usuario.trim().toLowerCase() === "th" && password === "1234") {
-      localStorage.setItem("sesionTH", "true"); // Guarda la sesión en el navegador
+      localStorage.setItem("sesionTH", "true");
       setIsAuthenticated(true);
       setErrorLogin("");
     } else {
@@ -55,13 +89,12 @@ export default function TalentoHumanoPortal() {
     }
   };
 
-  // CERRAR SESIÓN Y LIMPIAR MEMORIA
   const cerrarSesion = () => {
-    localStorage.removeItem("sesionTH"); // Borra la sesión del navegador
+    localStorage.removeItem("sesionTH");
     setIsAuthenticated(false);
   };
 
-  // ESTILOS EN LÍNEA BLINDADOS DE ALTO CONTRASTE
+  // ESTILOS EN LÍNEA DE ALTO CONTRASTE
   const estiloCard = { backgroundColor: '#ffffff', borderColor: '#cbd5e1', borderWidth: '2px' };
   const estiloTituloPrincipal = { color: '#0f172a', fontWeight: '900', fontSize: '18px' };
   const estiloSubtitulo = { color: '#334155', fontWeight: '800', fontSize: '12px' };
@@ -136,6 +169,18 @@ export default function TalentoHumanoPortal() {
     );
   }
 
+  // Conteo de notificaciones pendientes
+  const numPendientes = notificaciones.filter(n => n.estado !== 'LEÍDO').length;
+
+  // OPCIONES DE NAVEGACIÓN
+  const menuNavegacion = [
+    { id: 'notificaciones', icon: '🔔', label: 'Novedades', color: '#d97706' },
+    { id: 'auditoria', icon: '🛡️', label: 'Auditoría', color: '#15803d' },
+    { id: 'partes', icon: '🚒', label: 'Partes', color: '#dc2626' },
+    { id: 'permisos', icon: '🎫', label: 'Permisos', color: '#6b21a8' },
+    { id: 'informes', icon: '📋', label: 'Informes', color: '#0369a1' },
+  ] as const;
+
   return (
     <main className="min-h-screen bg-slate-200 p-4 md:p-8 font-sans pb-20">
       <div className="max-w-6xl mx-auto space-y-6">
@@ -158,76 +203,138 @@ export default function TalentoHumanoPortal() {
           </button>
         </header>
 
-        {/* NAVEGACIÓN */}
-        <nav className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          <button 
-            onClick={() => setTabActivo('auditoria')}
-            style={{
-              backgroundColor: tabActivo === 'auditoria' ? '#15803d' : '#ffffff',
-              color: tabActivo === 'auditoria' ? '#ffffff' : '#0f172a',
-              borderColor: tabActivo === 'auditoria' ? '#166534' : '#cbd5e1',
-              borderWidth: '2px',
-              fontWeight: '900'
-            }}
-            className="p-4 rounded-2xl text-xs uppercase tracking-wider shadow-md transition-all flex flex-col items-center gap-1"
-          >
-            <span className="text-xl">🛡️</span>
-            <span>Auditoría</span>
-          </button>
-
-          <button 
-            onClick={() => setTabActivo('partes')}
-            style={{
-              backgroundColor: tabActivo === 'partes' ? '#dc2626' : '#ffffff',
-              color: tabActivo === 'partes' ? '#ffffff' : '#0f172a',
-              borderColor: tabActivo === 'partes' ? '#b91c1c' : '#cbd5e1',
-              borderWidth: '2px',
-              fontWeight: '900'
-            }}
-            className="p-4 rounded-2xl text-xs uppercase tracking-wider shadow-md transition-all flex flex-col items-center gap-1"
-          >
-            <span className="text-xl">🚒</span>
-            <span>Partes del Día</span>
-          </button>
-
-          <button 
-            onClick={() => setTabActivo('permisos')}
-            style={{
-              backgroundColor: tabActivo === 'permisos' ? '#6b21a8' : '#ffffff',
-              color: tabActivo === 'permisos' ? '#ffffff' : '#0f172a',
-              borderColor: tabActivo === 'permisos' ? '#581c87' : '#cbd5e1',
-              borderWidth: '2px',
-              fontWeight: '900'
-            }}
-            className="p-4 rounded-2xl text-xs uppercase tracking-wider shadow-md transition-all flex flex-col items-center gap-1"
-          >
-            <span className="text-xl">🎫</span>
-            <span>Permisos (Anexo 8)</span>
-          </button>
-
-          <button 
-            onClick={() => setTabActivo('informes')}
-            style={{
-              backgroundColor: tabActivo === 'informes' ? '#0369a1' : '#ffffff',
-              color: tabActivo === 'informes' ? '#ffffff' : '#0f172a',
-              borderColor: tabActivo === 'informes' ? '#075985' : '#cbd5e1',
-              borderWidth: '2px',
-              fontWeight: '900'
-            }}
-            className="p-4 rounded-2xl text-xs uppercase tracking-wider shadow-md transition-all flex flex-col items-center gap-1"
-          >
-            <span className="text-xl">📋</span>
-            <span>Informes de Guardia</span>
-          </button>
+        {/* BARRA DE NAVEGACIÓN CORREGIDA Y RE-ESTRUCTURADA */}
+        <nav className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
+          {menuNavegacion.map((item) => (
+            <button 
+              key={item.id}
+              onClick={() => setTabActivo(item.id)}
+              style={{
+                backgroundColor: tabActivo === item.id ? item.color : '#ffffff',
+                color: tabActivo === item.id ? '#ffffff' : '#0f172a',
+                borderColor: tabActivo === item.id ? item.color : '#cbd5e1',
+                borderWidth: '2px',
+                fontWeight: '900'
+              }}
+              className="p-3 rounded-2xl text-xs uppercase tracking-wider shadow-md transition-all flex flex-col items-center justify-center gap-1.5 h-20"
+            >
+              <div className="relative">
+                <span className="text-xl">{item.icon}</span>
+                {item.id === 'notificaciones' && numPendientes > 0 && (
+                  <span className="absolute -top-2 -right-3 bg-red-600 text-white text-[9px] font-black px-1.5 rounded-full animate-pulse">
+                    {numPendientes}
+                  </span>
+                )}
+              </div>
+              <span className="text-[11px]">{item.label}</span>
+            </button>
+          ))}
         </nav>
 
         {/* CONTENIDO PRINCIPAL */}
         <div style={estiloCard} className="p-6 md:p-8 rounded-3xl shadow-xl space-y-6">
           
+          {/* 0. SECCIÓN DE NOVEDADES Y NOTIFICACIONES */}
+          {tabActivo === 'notificaciones' && (
+            <div className="space-y-6">
+              <div className="border-b-2 border-slate-200 pb-4 flex flex-col sm:flex-row justify-between sm:items-center gap-4">
+                <div>
+                  <h2 style={estiloTituloPrincipal} className="uppercase flex items-center gap-2">
+                    <span>🔔 Panel de Novedades y Notificaciones</span>
+                  </h2>
+                  <p style={estiloSubtitulo}>Alertas recientes registradas por los Jefes de Guardia en turno</p>
+                </div>
+                <span style={{ backgroundColor: '#fef3c7', color: '#78350f', fontWeight: '900' }} className="text-xs px-3 py-1.5 rounded-full uppercase">
+                  ⚡ {numPendientes} Pendientes de Atención
+                </span>
+              </div>
+
+              {/* MÉTRICAS / TARJETAS RÁPIDAS */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div style={{ backgroundColor: '#f3e8ff', borderColor: '#c084fc' }} className="p-4 rounded-2xl border-2 flex items-center justify-between">
+                  <div>
+                    <span style={{ color: '#581c87', fontWeight: '900' }} className="text-2xl block">1</span>
+                    <span style={{ color: '#3b0764', fontWeight: '800' }} className="text-xs uppercase">Permiso Pendiente</span>
+                  </div>
+                  <span className="text-3xl">🎫</span>
+                </div>
+
+                <div style={{ backgroundColor: '#e0f2fe', borderColor: '#38bdf8' }} className="p-4 rounded-2xl border-2 flex items-center justify-between">
+                  <div>
+                    <span style={{ color: '#0369a1', fontWeight: '900' }} className="text-2xl block">1</span>
+                    <span style={{ color: '#0c4a6e', fontWeight: '800' }} className="text-xs uppercase">Informe Recibido</span>
+                  </div>
+                  <span className="text-3xl">📋</span>
+                </div>
+
+                <div style={{ backgroundColor: '#fee2e2', borderColor: '#f87171' }} className="p-4 rounded-2xl border-2 flex items-center justify-between">
+                  <div>
+                    <span style={{ color: '#b91c1c', fontWeight: '900' }} className="text-2xl block">2</span>
+                    <span style={{ color: '#450a0a', fontWeight: '800' }} className="text-xs uppercase">Partes del Día</span>
+                  </div>
+                  <span className="text-3xl">🚒</span>
+                </div>
+              </div>
+
+              {/* LISTA DE NOTIFICACIONES */}
+              <div className="space-y-3 pt-2">
+                <h3 style={estiloTituloPrincipal} className="text-sm uppercase">Bandeja de Entrada Reciente</h3>
+
+                {notificaciones.map((notif) => (
+                  <div 
+                    key={notif.id} 
+                    style={{ 
+                      backgroundColor: notif.estado === 'PENDIENTE' ? '#fffbe1' : '#f8fafc', 
+                      borderColor: notif.estado === 'PENDIENTE' ? '#f59e0b' : '#cbd5e1', 
+                      borderWidth: '2px' 
+                    }} 
+                    className="p-5 rounded-2xl flex flex-col md:flex-row justify-between md:items-center gap-4 transition-all"
+                  >
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2">
+                        <span style={{
+                          backgroundColor: notif.estado === 'PENDIENTE' ? '#dc2626' : notif.estado === 'NUEVO' ? '#0284c7' : '#64748b',
+                          color: '#ffffff',
+                          fontWeight: '900',
+                          fontSize: '10px'
+                        }} className="px-2.5 py-0.5 rounded uppercase tracking-wider">
+                          {notif.estado}
+                        </span>
+
+                        <span style={{ backgroundColor: '#f3e8ff', color: '#581c87', fontWeight: '900', fontSize: '10px' }} className="px-2.5 py-0.5 rounded uppercase">
+                          {notif.guardia}
+                        </span>
+
+                        <span style={{ color: '#475569', fontWeight: '700', fontSize: '11px' }}>
+                          • {notif.fecha}
+                        </span>
+                      </div>
+
+                      <h4 style={{ color: '#0f172a', fontWeight: '900', fontSize: '14px' }}>
+                        {notif.titulo}
+                      </h4>
+
+                      <p style={{ color: '#334155', fontWeight: '700', fontSize: '12px' }}>
+                        {notif.detalle}
+                      </p>
+                    </div>
+
+                    <button 
+                      onClick={() => setTabActivo(notif.accionTab)}
+                      style={{ backgroundColor: '#0f172a', color: '#ffffff', fontWeight: '900' }}
+                      className="px-5 py-3 rounded-xl text-xs uppercase tracking-wider hover:bg-slate-800 active:scale-95 transition-all whitespace-nowrap self-start md:self-center"
+                    >
+                      🔍 Atender / Ver
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* 1. SECCIÓN DE AUDITORÍA */}
           {tabActivo === 'auditoria' && (
             <div className="space-y-8">
-              
               <div className="border-b-2 border-slate-200 pb-4 flex flex-col sm:flex-row justify-between sm:items-center gap-4">
                 <div>
                   <h2 style={estiloTituloPrincipal} className="uppercase">Auditoría y Control de Calidad</h2>
@@ -238,7 +345,6 @@ export default function TalentoHumanoPortal() {
                 </span>
               </div>
 
-              {/* TARJETA CON ENLACE AL FORMULARIO /auditoria */}
               <div style={{ backgroundColor: '#0f172a', color: '#ffffff' }} className="p-6 md:p-8 rounded-3xl shadow-2xl flex flex-col md:flex-row justify-between items-center gap-6">
                 <div className="space-y-2 text-center md:text-left">
                   <div style={{ backgroundColor: '#facc15', color: '#020617', fontWeight: '900' }} className="inline-block text-[10px] px-3 py-1 rounded-full uppercase tracking-wider">
@@ -261,7 +367,6 @@ export default function TalentoHumanoPortal() {
                 </Link>
               </div>
 
-              {/* HISTORIAL DE CHEQUEOS */}
               <div className="space-y-4 pt-4 border-t-2 border-slate-200">
                 <h3 style={estiloTituloPrincipal} className="text-sm uppercase">
                   Historial de Chequeos Realizados
@@ -272,19 +377,13 @@ export default function TalentoHumanoPortal() {
                     <div key={item.id} style={{ backgroundColor: '#f8fafc', borderColor: '#94a3b8', borderWidth: '2px' }} className="p-4 rounded-2xl flex flex-col sm:flex-row justify-between sm:items-center gap-3">
                       <div>
                         <div className="flex items-center gap-2 mb-1">
-                          <span style={{ color: '#0f172a', fontWeight: '900', fontSize: '13px' }}>
-                            {item.id}
-                          </span>
-                          <span style={{ backgroundColor: '#f3e8ff', color: '#581c87', fontWeight: '900', fontSize: '11px' }} className="px-2.5 py-0.5 rounded uppercase">
-                            {item.guardia}
-                          </span>
+                          <span style={{ color: '#0f172a', fontWeight: '900', fontSize: '13px' }}>{item.id}</span>
+                          <span style={{ backgroundColor: '#f3e8ff', color: '#581c87', fontWeight: '900', fontSize: '11px' }} className="px-2.5 py-0.5 rounded uppercase">{item.guardia}</span>
                         </div>
                         <p style={{ color: '#000000', fontWeight: '800', fontSize: '12px' }} className="mt-1">
                           Responsable: <span style={{ color: '#000000', fontWeight: '900' }}>{item.responsable}</span> &bull; Fecha: <span style={{ color: '#000000', fontWeight: '900' }}>{item.fechaAudit}</span>
                         </p>
-                        <p style={{ color: '#334155', fontWeight: '800', fontSize: '12px' }} className="italic mt-0.5">
-                          {item.cumplimiento}
-                        </p>
+                        <p style={{ color: '#334155', fontWeight: '800', fontSize: '12px' }} className="italic mt-0.5">{item.cumplimiento}</p>
                       </div>
 
                       <span style={{
@@ -299,7 +398,6 @@ export default function TalentoHumanoPortal() {
                   ))}
                 </div>
               </div>
-
             </div>
           )}
 
@@ -349,9 +447,7 @@ export default function TalentoHumanoPortal() {
                         <span style={{ backgroundColor: '#fee2e2', color: '#991b1b', fontWeight: '900', fontSize: '11px' }} className="px-2.5 py-1 rounded-full uppercase">
                           {parte.tipo}
                         </span>
-                        <span style={{ color: '#0f172a', fontWeight: '900', fontSize: '13px' }}>
-                          {parte.num}
-                        </span>
+                        <span style={{ color: '#0f172a', fontWeight: '900', fontSize: '13px' }}>{parte.num}</span>
                       </div>
                       
                       <p style={{ color: '#000000', fontWeight: '800', fontSize: '13px' }} className="mt-1">
@@ -360,9 +456,7 @@ export default function TalentoHumanoPortal() {
                     </div>
 
                     <div className="flex items-center gap-2">
-                      <span style={{ backgroundColor: '#f3e8ff', color: '#581c87', fontWeight: '900', fontSize: '11px' }} className="px-3 py-1.5 rounded-lg">
-                        {parte.guardia}
-                      </span>
+                      <span style={{ backgroundColor: '#f3e8ff', color: '#581c87', fontWeight: '900', fontSize: '11px' }} className="px-3 py-1.5 rounded-lg">{parte.guardia}</span>
 
                       <Link 
                         href="/partes-registrados"
@@ -402,9 +496,7 @@ export default function TalentoHumanoPortal() {
                     <div>
                       <div className="flex items-center gap-2 mb-1">
                         <span style={{ color: '#0f172a', fontWeight: '900', fontSize: '14px' }}>{permiso.servidor}</span>
-                        <span style={{ backgroundColor: '#f3e8ff', color: '#581c87', fontWeight: '900', fontSize: '10px' }} className="px-2 py-0.5 rounded uppercase">
-                          {permiso.guardia}
-                        </span>
+                        <span style={{ backgroundColor: '#f3e8ff', color: '#581c87', fontWeight: '900', fontSize: '10px' }} className="px-2 py-0.5 rounded uppercase">{permiso.guardia}</span>
                       </div>
                       <p style={{ color: '#000000', fontWeight: '800', fontSize: '12px' }}>
                         Fecha: <span style={{ color: '#000000', fontWeight: '900' }}>{permiso.fecha}</span> &bull; Motivo: {permiso.motivo} &bull; Horario: {permiso.hora}
@@ -417,15 +509,9 @@ export default function TalentoHumanoPortal() {
                         color: permiso.estado === 'Aprobado' ? '#14532d' : '#78350f',
                         fontWeight: '900',
                         fontSize: '11px'
-                      }} className="px-3 py-1 rounded-xl uppercase">
-                        {permiso.estado}
-                      </span>
-                      <button style={{ backgroundColor: '#15803d', color: '#ffffff', fontWeight: '900' }} className="px-3 py-2 rounded-xl text-xs uppercase">
-                        ✓ Aprobar
-                      </button>
-                      <button style={{ backgroundColor: '#1e293b', color: '#ffffff', fontWeight: '900' }} className="px-3 py-2 rounded-xl text-xs uppercase">
-                        👁️ Ver
-                      </button>
+                      }} className="px-3 py-1 rounded-xl uppercase">{permiso.estado}</span>
+                      <button style={{ backgroundColor: '#15803d', color: '#ffffff', fontWeight: '900' }} className="px-3 py-2 rounded-xl text-xs uppercase">✓ Aprobar</button>
+                      <button style={{ backgroundColor: '#1e293b', color: '#ffffff', fontWeight: '900' }} className="px-3 py-2 rounded-xl text-xs uppercase">👁️ Ver</button>
                     </div>
                   </div>
                 ))}
@@ -448,17 +534,13 @@ export default function TalentoHumanoPortal() {
                 ].map((inf, idx) => (
                   <div key={idx} style={{ backgroundColor: '#f8fafc', borderColor: '#94a3b8', borderWidth: '2px' }} className="p-4 rounded-2xl flex flex-col sm:flex-row justify-between sm:items-center gap-3">
                     <div>
-                      <span style={{ color: '#0f172a', fontWeight: '900', fontSize: '14px' }} className="block">
-                        Informe de {inf.guardia}
-                      </span>
+                      <span style={{ color: '#0f172a', fontWeight: '900', fontSize: '14px' }} className="block">Informe de {inf.guardia}</span>
                       <p style={{ color: '#000000', fontWeight: '800', fontSize: '12px' }} className="mt-0.5">
                         Fecha: <span style={{ color: '#000000', fontWeight: '900' }}>{inf.fecha}</span> &bull; Tropa: {inf.tropa} &bull; Unidades: {inf.unidades}
                       </p>
                     </div>
 
-                    <button style={{ backgroundColor: '#0369a1', color: '#ffffff', fontWeight: '900' }} className="px-4 py-2.5 rounded-xl text-xs uppercase">
-                      📄 Descargar Informe PDF
-                    </button>
+                    <button style={{ backgroundColor: '#0369a1', color: '#ffffff', fontWeight: '900' }} className="px-4 py-2.5 rounded-xl text-xs uppercase">📄 Descargar Informe PDF</button>
                   </div>
                 ))}
               </div>

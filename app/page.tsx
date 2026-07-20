@@ -1,4 +1,6 @@
+"use client";
 import Link from 'next/link';
+
 export default function Home() {
   return (
     <main 
@@ -22,26 +24,27 @@ export default function Home() {
         
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full max-w-2xl mx-auto">
   
-  {/* BOTÓN JEFE DE GUARDIA (Estilo corregido) */}
-  <Link 
-    href="/jefe" 
-    className="text-red-600 font-black py-5 px-8 rounded-2xl shadow-2xl hover:scale-105 transition-all uppercase border border-white flex flex-col items-center justify-center"
-    style={{ backgroundImage: 'linear-gradient(to bottom, #ffffff, #f1f5f9)' }}
-  >
-    <span className="block text-2xl mb-1">👨‍🚒</span>
-    Jefe de Guardia
-  </Link>
-  
-  {/* BOTÓN TALENTO HUMANO (Estilo corregido) */}
-  <button 
-    className="text-white border border-red-500 font-black py-5 px-8 rounded-2xl shadow-2xl hover:scale-105 transition-all uppercase backdrop-blur-sm"
-    style={{ backgroundImage: 'linear-gradient(to bottom, #dc2626, #991b1b)' }}
-  >
-    <span className="block text-2xl mb-1">📋</span>
-    Talento Humano
-  </button>
+          {/* BOTÓN JEFE DE GUARDIA */}
+          <Link 
+            href="/jefe" 
+            className="text-red-600 font-black py-5 px-8 rounded-2xl shadow-2xl hover:scale-105 transition-all uppercase border border-white flex flex-col items-center justify-center"
+            style={{ backgroundImage: 'linear-gradient(to bottom, #ffffff, #f1f5f9)' }}
+          >
+            <span className="block text-2xl mb-1">👨‍🚒</span>
+            Jefe de Guardia
+          </Link>
+          
+          {/* BOTÓN TALENTO HUMANO (CORREGIDO CON LINK) */}
+          <Link 
+            href="/talento-humano"
+            className="text-white border border-red-500 font-black py-5 px-8 rounded-2xl shadow-2xl hover:scale-105 transition-all uppercase backdrop-blur-sm flex flex-col items-center justify-center"
+            style={{ backgroundImage: 'linear-gradient(to bottom, #dc2626, #991b1b)' }}
+          >
+            <span className="block text-2xl mb-1">📋</span>
+            Talento Humano
+          </Link>
 
-</div>
+        </div>
       </div>
       
       <footer className="absolute bottom-4 text-xs opacity-60 text-white z-10">
