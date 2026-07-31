@@ -1,6 +1,7 @@
 "use client";
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import ControlIndicadores from './ControlIndicadores';
 
 export default function TalentoHumanoPortal() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -8,8 +9,8 @@ export default function TalentoHumanoPortal() {
   const [password, setPassword] = useState("");
   const [errorLogin, setErrorLogin] = useState("");
 
-  // Pestaña activa: inicia por defecto en 'notificaciones'
-  const [tabActivo, setTabActivo] = useState<'notificaciones' | 'auditoria' | 'partes' | 'permisos' | 'informes'>('notificaciones');
+  // Pestaña activa: se añade la opción 'indicadores'
+  const [tabActivo, setTabActivo] = useState<'notificaciones' | 'auditoria' | 'partes' | 'permisos' | 'informes' | 'indicadores'>('notificaciones');
   
   // Filtros de búsqueda
   const [busquedaFecha, setBusquedaFecha] = useState("");
@@ -172,15 +173,6 @@ export default function TalentoHumanoPortal() {
   // Conteo de notificaciones pendientes
   const numPendientes = notificaciones.filter(n => n.estado !== 'LEÍDO').length;
 
-  // OPCIONES DE NAVEGACIÓN
-  const menuNavegacion = [
-    { id: 'notificaciones', icon: '🔔', label: 'Novedades', color: '#d97706' },
-    { id: 'auditoria', icon: '🛡️', label: 'Auditoría', color: '#15803d' },
-    { id: 'partes', icon: '🚒', label: 'Partes', color: '#dc2626' },
-    { id: 'permisos', icon: '🎫', label: 'Permisos', color: '#6b21a8' },
-    { id: 'informes', icon: '📋', label: 'Informes', color: '#0369a1' },
-  ] as const;
-
   return (
     <main className="min-h-screen bg-slate-200 p-4 md:p-8 font-sans pb-20">
       <div className="max-w-6xl mx-auto space-y-6">
@@ -203,38 +195,115 @@ export default function TalentoHumanoPortal() {
           </button>
         </header>
 
-        {/* BARRA DE NAVEGACIÓN CORREGIDA Y RE-ESTRUCTURADA */}
-        <nav className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
-          {menuNavegacion.map((item) => (
-            <button 
-              key={item.id}
-              onClick={() => setTabActivo(item.id)}
-              style={{
-                backgroundColor: tabActivo === item.id ? item.color : '#ffffff',
-                color: tabActivo === item.id ? '#ffffff' : '#0f172a',
-                borderColor: tabActivo === item.id ? item.color : '#cbd5e1',
-                borderWidth: '2px',
-                fontWeight: '900'
-              }}
-              className="p-3 rounded-2xl text-xs uppercase tracking-wider shadow-md transition-all flex flex-col items-center justify-center gap-1.5 h-20"
-            >
-              <div className="relative">
-                <span className="text-xl">{item.icon}</span>
-                {item.id === 'notificaciones' && numPendientes > 0 && (
-                  <span className="absolute -top-2 -right-3 bg-red-600 text-white text-[9px] font-black px-1.5 rounded-full animate-pulse">
-                    {numPendientes}
-                  </span>
-                )}
-              </div>
-              <span className="text-[11px]">{item.label}</span>
-            </button>
-          ))}
+        {/* BARRA DE NAVEGACIÓN ADAPTADA A 6 BOTONES */}
+        <nav className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
+          <button 
+            onClick={() => setTabActivo('notificaciones')}
+            style={{
+              backgroundColor: tabActivo === 'notificaciones' ? '#d97706' : '#ffffff',
+              color: tabActivo === 'notificaciones' ? '#ffffff' : '#0f172a',
+              borderColor: tabActivo === 'notificaciones' ? '#b45309' : '#cbd5e1',
+              borderWidth: '2px',
+              fontWeight: '900'
+            }}
+            className="p-3 rounded-2xl text-xs uppercase tracking-wider shadow-md transition-all flex flex-col items-center justify-center gap-1.5 h-20"
+          >
+            <div className="relative">
+              <span className="text-xl">🔔</span>
+              {numPendientes > 0 && (
+                <span className="absolute -top-2 -right-3 bg-red-600 text-white text-[9px] font-black px-1.5 rounded-full animate-pulse">
+                  {numPendientes}
+                </span>
+              )}
+            </div>
+            <span className="text-[11px]">Novedades</span>
+          </button>
+
+          <button 
+            onClick={() => setTabActivo('indicadores')}
+            style={{
+              backgroundColor: tabActivo === 'indicadores' ? '#0d9488' : '#ffffff',
+              color: tabActivo === 'indicadores' ? '#ffffff' : '#0f172a',
+              borderColor: tabActivo === 'indicadores' ? '#0f766e' : '#cbd5e1',
+              borderWidth: '2px',
+              fontWeight: '900'
+            }}
+            className="p-3 rounded-2xl text-xs uppercase tracking-wider shadow-md transition-all flex flex-col items-center justify-center gap-1.5 h-20"
+          >
+            <span className="text-xl">📊</span>
+            <span className="text-[11px]">Indicadores</span>
+          </button>
+
+          <button 
+            onClick={() => setTabActivo('auditoria')}
+            style={{
+              backgroundColor: tabActivo === 'auditoria' ? '#15803d' : '#ffffff',
+              color: tabActivo === 'auditoria' ? '#ffffff' : '#0f172a',
+              borderColor: tabActivo === 'auditoria' ? '#166534' : '#cbd5e1',
+              borderWidth: '2px',
+              fontWeight: '900'
+            }}
+            className="p-3 rounded-2xl text-xs uppercase tracking-wider shadow-md transition-all flex flex-col items-center justify-center gap-1.5 h-20"
+          >
+            <span className="text-xl">🛡️</span>
+            <span className="text-[11px]">Auditoría</span>
+          </button>
+
+          <button 
+            onClick={() => setTabActivo('partes')}
+            style={{
+              backgroundColor: tabActivo === 'partes' ? '#dc2626' : '#ffffff',
+              color: tabActivo === 'partes' ? '#ffffff' : '#0f172a',
+              borderColor: tabActivo === 'partes' ? '#b91c1c' : '#cbd5e1',
+              borderWidth: '2px',
+              fontWeight: '900'
+            }}
+            className="p-3 rounded-2xl text-xs uppercase tracking-wider shadow-md transition-all flex flex-col items-center justify-center gap-1.5 h-20"
+          >
+            <span className="text-xl">🚒</span>
+            <span className="text-[11px]">Partes</span>
+          </button>
+
+          <button 
+            onClick={() => setTabActivo('permisos')}
+            style={{
+              backgroundColor: tabActivo === 'permisos' ? '#6b21a8' : '#ffffff',
+              color: tabActivo === 'permisos' ? '#ffffff' : '#0f172a',
+              borderColor: tabActivo === 'permisos' ? '#581c87' : '#cbd5e1',
+              borderWidth: '2px',
+              fontWeight: '900'
+            }}
+            className="p-3 rounded-2xl text-xs uppercase tracking-wider shadow-md transition-all flex flex-col items-center justify-center gap-1.5 h-20"
+          >
+            <span className="text-xl">🎫</span>
+            <span className="text-[11px]">Permisos</span>
+          </button>
+
+          <button 
+            onClick={() => setTabActivo('informes')}
+            style={{
+              backgroundColor: tabActivo === 'informes' ? '#0369a1' : '#ffffff',
+              color: tabActivo === 'informes' ? '#ffffff' : '#0f172a',
+              borderColor: tabActivo === 'informes' ? '#075985' : '#cbd5e1',
+              borderWidth: '2px',
+              fontWeight: '900'
+            }}
+            className="p-3 rounded-2xl text-xs uppercase tracking-wider shadow-md transition-all flex flex-col items-center justify-center gap-1.5 h-20"
+          >
+            <span className="text-xl">📋</span>
+            <span className="text-[11px]">Informes</span>
+          </button>
         </nav>
 
         {/* CONTENIDO PRINCIPAL */}
         <div style={estiloCard} className="p-6 md:p-8 rounded-3xl shadow-xl space-y-6">
           
-          {/* 0. SECCIÓN DE NOVEDADES Y NOTIFICACIONES */}
+          {/* 0. SECCIÓN DE INDICADORES MENSUALES */}
+          {tabActivo === 'indicadores' && (
+            <ControlIndicadores />
+          )}
+
+          {/* 1. SECCIÓN DE NOVEDADES Y NOTIFICACIONES */}
           {tabActivo === 'notificaciones' && (
             <div className="space-y-6">
               <div className="border-b-2 border-slate-200 pb-4 flex flex-col sm:flex-row justify-between sm:items-center gap-4">
@@ -332,7 +401,7 @@ export default function TalentoHumanoPortal() {
             </div>
           )}
 
-          {/* 1. SECCIÓN DE AUDITORÍA */}
+          {/* 2. SECCIÓN DE AUDITORÍA */}
           {tabActivo === 'auditoria' && (
             <div className="space-y-8">
               <div className="border-b-2 border-slate-200 pb-4 flex flex-col sm:flex-row justify-between sm:items-center gap-4">
@@ -401,7 +470,7 @@ export default function TalentoHumanoPortal() {
             </div>
           )}
 
-          {/* 2. SECCIÓN DE PARTES DE EMERGENCIA */}
+          {/* 3. SECCIÓN DE PARTES DE EMERGENCIA */}
           {tabActivo === 'partes' && (
             <div className="space-y-6">
               <div className="border-b-2 border-slate-200 pb-4 flex flex-col md:flex-row justify-between md:items-center gap-4">
@@ -479,7 +548,7 @@ export default function TalentoHumanoPortal() {
             </div>
           )}
 
-          {/* 3. SECCIÓN DE PERMISOS */}
+          {/* 4. SECCIÓN DE PERMISOS */}
           {tabActivo === 'permisos' && (
             <div className="space-y-6">
               <div className="border-b-2 border-slate-200 pb-4">
@@ -519,7 +588,7 @@ export default function TalentoHumanoPortal() {
             </div>
           )}
 
-          {/* 4. SECCIÓN DE INFORMES */}
+          {/* 5. SECCIÓN DE INFORMES */}
           {tabActivo === 'informes' && (
             <div className="space-y-6">
               <div className="border-b-2 border-slate-200 pb-4">

@@ -1,184 +1,479 @@
 "use client";
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation'; // Importamos useRouter para redirección limpia
 
-export default function ModuloJefeGuardia() {
-  // Estados para el inicio de sesión
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [usuario, setUsuario] = useState("");
-  const [password, setPassword] = useState("");
-  const [guardiaActiva, setGuardiaActiva] = useState("");
-  const [errorLogin, setErrorLogin] = useState("");
+interface SolicitudPermiso {
+  id: string;
+  bombero: string;
+  tipo: string;
+  fechaInicio: string;
+  fechaFin: string;
+  motivo: string;
+  estado: 'PENDIENTE' | 'APROBADO' | 'RECHAZADO';
+}
 
-  // Base de datos local de credenciales oficiales
-  const cuentasGuardia: { [key: string]: { clave: string; nombre: string } } = {
-    "guardia_1": { clave: "123456", nombre: "GUARDIA 1" },
-    "guardia_2": { clave: "bomberos_b2026", nombre: "GUARDIA 2" },
-    "guardia_3": { clave: "bomberos_c2026", nombre: "GUARDIA 3" },
-  };
+interface ParteReciente {
+  id: string;
+  numeroParte: string;
+  tipoEmergencia: string;
+  fechaHora: string;
+  ubicacion: string;
+  jefeGuardia: string;
+}
 
-  // COMPROBACIÓN AUTOMÁTICA AL CARGAR / IR ATRÁS EN NAVEGADOR
+export default function PortalJefeGuardiaPage() {
+  const router = useRouter();
+  const [cargando, setCargando] = useState(true);
+  const [guardiaActiva, setGuardiaActiva] = useState("GUARDIA 1");
+  const [pinModalAbierto, setPinModalAbierto] = useState(false);
+  const [pinIngresado, setPinIngresado] = useState("");
+  const [errorPin, setErrorPin] = useState(false);
+  const [rutaDestinoProtected, setRutaDestinoProtected] = useState("");
+
+  const [modalPdfAbierto, setModalPdfAbierto] = useState(false);
+  const [tituloPdfModal, setTituloPdfModal] = useState("");
+
+  const [permisos] = useState<SolicitudPermiso[]>([
+    {
+      id: "PERM-2026-001",
+      bombero: "BOM. STEVEN VELIZ MORA",
+      tipo: "Cita Médica",
+      fechaInicio: "2026-07-28 08:00",
+      fechaFin: "2026-07-28 11:00",
+      motivo: "Consulta médica especialista en IESS Quevedo",
+      estado: "APROBADO"
+    },
+    {
+      id: "PERM-2026-002",
+      bombero: "ERICK VERA PLUAS",
+      tipo: "Asunto Personal",
+      fechaInicio: "2026-07-30 14:00",
+      fechaFin: "2026-07-30 18:00",
+      motivo: "Trámite bancario urgente e impostergable",
+      estado: "PENDIENTE"
+    }
+  ]);
+
+  const [partesRecientes] = useState<ParteReciente[]>([
+    {
+      id: "PARTE-001",
+      numeroParte: "PARTE-2026-089",
+      tipoEmergencia: "INCENDIO ESTRUCTURAL",
+      fechaHora: "2026-07-30 14:30",
+      ubicacion: "Av. Guayaquil y Calle 10 de Agosto",
+      jefeGuardia: "SBTE. VICENTE ESPINOZA CONFORME"
+    },
+    {
+      id: "PARTE-002",
+      numeroParte: "PARTE-2026-088",
+      tipoEmergencia: "ACCIDENTE DE TRÁNSITO",
+      fechaHora: "2026-07-29 21:15",
+      ubicacion: "Vía a Quevedo Km 3 - Sector La Central",
+      jefeGuardia: "SBTE. VICENTE ESPINOZA CONFORME"
+    }
+  ]);
+
+  // VERIFICACIÓN ESTRICTA DE SESIÓN AL CARGAR LA PÁGINA
   useEffect(() => {
-    const sesion = localStorage.getItem("sesionJefeGuardia");
-    const guardiaGuardada = localStorage.getItem("guardiaActiva");
-    
-    if (sesion === "true" && guardiaGuardada) {
-      setGuardiaActiva(guardiaGuardada);
-      setIsAuthenticated(true);
-    }
-  }, []);
+    const sesionIniciada = localStorage.getItem("sesionIniciada");
+    const rolActual = localStorage.getItem("usuarioRol");
 
-  const manejarLogin = (e: React.FormEvent) => {
-    e.preventDefault();
-    const cuentaClean = usuario.trim().toLowerCase();
-
-    if (cuentasGuardia[cuentaClean] && cuentasGuardia[cuentaClean].clave === password) {
-      const nombreGuardia = cuentasGuardia[cuentaClean].nombre;
-      
-      // Guardar en almacenamiento local para no perder sesión
-      localStorage.setItem("sesionJefeGuardia", "true");
-      localStorage.setItem("guardiaActiva", nombreGuardia);
-
-      setGuardiaActiva(nombreGuardia);
-      setIsAuthenticated(true);
-      setErrorLogin("");
+    // Si no hay sesión o el rol no es JEFE, lo expulsa al Login inmediatamente
+    if (sesionIniciada !== "true" || rolActual !== "JEFE") {
+      router.push("/login"); // Cambia '/login' por la ruta de tu pantalla de acceso
     } else {
-      setErrorLogin("Usuario o contraseña incorrectos");
+      const guardiaGuardada = localStorage.getItem("guardiaActiva");
+      if (guardiaGuardada) setGuardiaActiva(guardiaGuardada);
+      setCargando(false);
+    }
+  }, [router]);
+
+  // CERRAR SESIÓN DE FORMA COMPLETA
+  const cerrarSesion = () => {
+    if (confirm("¿Está seguro de que desea cerrar la sesión del Portal del Jefe de Guardia?")) {
+      localStorage.removeItem("sesionIniciada");
+      localStorage.removeItem("usuarioRol");
+      localStorage.removeItem("guardiaActiva");
+      router.push("/login"); // Redirige a la pantalla donde pide usuario y contraseña
     }
   };
 
-  const cerrarSesion = () => {
-    // Limpiar almacenamiento local al cerrar sesión
-    localStorage.removeItem("sesionJefeGuardia");
-    localStorage.removeItem("guardiaActiva");
-    
-    setIsAuthenticated(false);
-    setUsuario("");
-    setPassword("");
-    setGuardiaActiva("");
+  const abrirProtegido = (ruta: string) => {
+    setRutaDestinoProtected(ruta);
+    setPinIngresado("");
+    setErrorPin(false);
+    setPinModalAbierto(true);
   };
 
-  // 1. VISTA DE LOGIN (SI NO ESTÁ AUTENTICADO)
-  if (!isAuthenticated) {
+  const verificarPin = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (pinIngresado === "5353") {
+      setPinModalAbierto(false);
+      router.push(rutaDestinoProtected);
+    } else {
+      setErrorPin(true);
+    }
+  };
+
+  const abrirVisorPdf = (titulo: string, id: string) => {
+    setTituloPdfModal(`${titulo} (${id})`);
+    setModalPdfAbierto(true);
+  };
+
+  // Mientras verifica si la sesión existe, no muestra la pantalla para evitar "parpadeos"
+  if (cargando) {
     return (
-      <main className="min-h-screen bg-slate-900 flex items-center justify-center p-4 font-sans relative bg-cover bg-center"
-            style={{ backgroundImage: `linear-gradient(to top, rgba(15, 23, 42, 0.95), rgba(15, 23, 42, 0.8)), url('/fondo.jpg')` }}>
-        <div className="bg-white p-8 rounded-3xl shadow-2xl w-full max-w-md border border-slate-100 text-center space-y-6">
-          <div>
-            <img src="/escudo.png" alt="Escudo" className="w-20 h-20 mx-auto object-contain mb-2 drop-shadow-md" />
-            <h1 className="text-xl font-black text-slate-800 uppercase tracking-tight">Acceso Portal</h1>
-            <p className="text-red-600 text-[10px] font-bold uppercase tracking-widest italic">Jefe de Guardia</p>
-          </div>
-
-          <form onSubmit={manejarLogin} className="space-y-4 text-left">
-            <div>
-              <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-1">Código de Usuario</label>
-              <input type="text" value={usuario} onChange={(e) => setUsuario(e.target.value)} placeholder="ej: guardia_1" required
-                     className="w-full p-3.5 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-700 outline-none focus:border-red-600 text-sm" />
-            </div>
-
-            <div>
-              <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-1">Contraseña Institucional</label>
-              <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" required
-                     className="w-full p-3.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-700 outline-none focus:border-red-600 text-sm" />
-            </div>
-
-            {errorLogin && (
-              <p className="text-xs font-bold text-red-600 uppercase tracking-tight bg-red-50 p-2.5 rounded-lg text-center border border-red-100">
-                ⚠️ {errorLogin}
-              </p>
-            )}
-
-            <button type="submit" className="w-full bg-red-600 text-white py-4 rounded-xl font-black text-sm shadow-lg hover:bg-red-700 active:scale-95 transition-all uppercase tracking-wider">
-              Ingresar
-            </button>
-          </form>
-
-          <Link href="/" className="block text-center text-[10px] font-black uppercase text-slate-400 tracking-widest hover:text-slate-600 pt-2">
-            ⬅ Volver
-          </Link>
-        </div>
-      </main>
+      <div className="min-h-screen bg-slate-900 flex items-center justify-center text-white font-black text-sm uppercase tracking-widest">
+        🔒 Verificando credenciales de acceso...
+      </div>
     );
   }
 
-  // 2. VISTA DEL PANEL OPERATIVO (SI EL INGRESO FUE EXITOSO)
   return (
-    <main className="min-h-screen bg-slate-100 font-sans pb-20">
-      
-      {/* ENCABEZADO CON NOMBRE DINÁMICO DE LA GUARDIA */}
-      <header className="bg-gradient-to-b from-red-700 to-red-600 p-6 text-white shadow-xl flex flex-col sm:flex-row justify-between items-center gap-4">
-        <div className="flex items-center gap-3">
-          <span className="text-3xl">👨‍🚒</span>
-          <div>
-            <h1 className="text-xl font-black uppercase tracking-tighter italic">Control de Guardia</h1>
-            <p className="text-red-100 text-[10px] font-bold uppercase tracking-widest">Portal de Control Operativo</p>
-          </div>
-        </div>
-        <div className="bg-red-900/60 px-5 py-2 rounded-2xl border border-red-400/30 text-center sm:text-right">
-          <span className="block text-[8px] font-black uppercase text-red-300 tracking-wider">Sesión Iniciada</span>
-          <span className="font-black text-sm uppercase text-yellow-400 tracking-tighter block">
-            {guardiaActiva}
-          </span>
-        </div>
-      </header>
-
-      <div className="max-w-4xl mx-auto p-4 md:p-8 space-y-6">
+    <main className="min-h-screen bg-slate-200 p-4 md:p-8 font-sans pb-20">
+      <div className="max-w-6xl mx-auto space-y-8">
         
-        <div className="border-l-4 border-red-600 pl-3 my-4">
-          <h2 className="text-xs font-black text-gray-400 uppercase tracking-widest">Acciones</h2>
-        </div>
-
-        {/* REJILLA DE BOTONES */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          
-          <Link href="/parte" className="group bg-white p-6 rounded-3xl shadow-sm border border-slate-200 flex items-center gap-4 hover:border-orange-500 hover:shadow-md transition-all active:scale-[0.98]">
-            <div className="w-14 h-14 bg-orange-100 text-orange-600 rounded-2xl flex items-center justify-center text-2xl font-bold group-hover:bg-orange-600 group-hover:text-white transition-colors">🔥</div>
-            <div className="text-left flex-1">
-              <h3 className="text-sm font-black text-gray-800 uppercase tracking-tight">Nuevo Parte</h3>
-              <p className="text-gray-400 text-[10px] uppercase font-bold tracking-tight mt-0.5">Registrar emergencia</p>
+        {/* ENCABEZADO PRINCIPAL CON CERRAR SESIÓN */}
+        <header style={{ backgroundColor: '#0f172a' }} className="p-6 md:p-8 rounded-3xl text-white shadow-xl flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-2 border-slate-700">
+          <div>
+            <div style={{ backgroundColor: '#dc2626', color: '#ffffff', fontWeight: '900' }} className="inline-block text-xs px-3 py-1.5 rounded-full uppercase tracking-wider mb-2">
+              🔒 PANEL EXCLUSIVO • JEFE DE GUARDIA
             </div>
-            <span className="text-gray-300 group-hover:translate-x-1 transition-transform font-bold text-sm">➔</span>
-          </Link>
+            <h1 className="text-2xl md:text-3xl font-black uppercase tracking-tight text-white">
+              Portal Operativo
+            </h1>
+            <p className="text-slate-300 text-xs font-bold uppercase tracking-widest mt-1">
+              Cuerpo de Bomberos El Empalme • {guardiaActiva}
+            </p>
+          </div>
 
-          <Link href="/partes-registrados" className="group bg-white p-6 rounded-3xl shadow-sm border border-slate-200 flex items-center gap-4 hover:border-blue-500 hover:shadow-md transition-all active:scale-[0.98]">
-            <div className="w-14 h-14 bg-blue-100 text-blue-600 rounded-2xl flex items-center justify-center text-2xl font-bold group-hover:bg-blue-600 group-hover:text-white transition-colors">📂</div>
-            <div className="text-left flex-1">
-              <h3 className="text-sm font-black text-gray-800 uppercase tracking-tight">Partes Registrados</h3>
-              <p className="text-gray-400 text-[10px] uppercase font-bold tracking-tight mt-0.5">Historial de la guardia</p>
+          <div className="flex items-center gap-3 w-full md:w-auto justify-between md:justify-end">
+            <div className="flex items-center gap-3 bg-slate-800 p-3 rounded-2xl border border-slate-700">
+              <span className="text-3xl">🧑‍🚒</span>
+              <div>
+                <p className="text-[10px] text-slate-400 uppercase font-black">Turno Activo</p>
+                <p className="text-sm font-black text-white uppercase">{guardiaActiva}</p>
+              </div>
             </div>
-            <span className="text-gray-300 group-hover:translate-x-1 transition-transform font-bold text-sm">➔</span>
-          </Link>
 
-          <Link href="/calificar" className="group bg-white p-6 rounded-3xl shadow-sm border border-slate-200 flex items-center gap-4 hover:border-red-500 hover:shadow-md transition-all active:scale-[0.98]">
-            <div className="w-14 h-14 bg-red-100 text-red-600 rounded-2xl flex items-center justify-center text-2xl font-bold group-hover:bg-red-600 group-hover:text-white transition-colors">📋</div>
-            <div className="text-left flex-1">
-              <h3 className="text-sm font-black text-gray-800 uppercase tracking-tight">Informe de Guardia</h3>
-              <p className="text-gray-400 text-[10px] uppercase font-bold tracking-tight mt-0.5">Calificación del personal y unidades</p>
+            <button 
+              onClick={cerrarSesion}
+              style={{ backgroundColor: '#dc2626', color: '#ffffff', fontWeight: '900' }}
+              className="p-3.5 rounded-2xl text-xs uppercase shadow-md hover:bg-red-700 active:scale-95 transition-all flex items-center gap-2 cursor-pointer"
+              title="Cerrar Sesión del Portal"
+            >
+              <span>🚪</span>
+              <span className="hidden sm:inline">Cerrar Sesión</span>
+            </button>
+          </div>
+        </header>
+
+        {/* MÓDULOS Y ACCESOS DIRECTOS */}
+        <section className="space-y-4">
+          <h2 style={{ color: '#000000', fontWeight: '900' }} className="text-sm uppercase border-l-4 border-red-600 pl-2">
+            Módulos Operativos
+          </h2>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            
+            <Link href="/parte">
+              <div className="bg-white p-5 rounded-2xl shadow-sm border-2 border-slate-300 hover:border-slate-800 transition-all cursor-pointer flex items-center gap-4 h-full">
+                <span className="text-3xl bg-red-100 p-3 rounded-2xl">🚒</span>
+                <div>
+                  <h3 style={{ color: '#000000', fontWeight: '900' }} className="text-xs uppercase">Crear Parte Operativo</h3>
+                  <p className="text-[10px] text-slate-500 font-bold uppercase mt-0.5">Registro de Atenciones y Emergencias</p>
+                </div>
+              </div>
+            </Link>
+
+            <Link href="/partes-registrados">
+              <div className="bg-white p-5 rounded-2xl shadow-sm border-2 border-slate-300 hover:border-slate-800 transition-all cursor-pointer flex items-center gap-4 h-full">
+                <span className="text-3xl bg-orange-100 p-3 rounded-2xl">👁️</span>
+                <div>
+                  <h3 style={{ color: '#000000', fontWeight: '900' }} className="text-xs uppercase">Historial de Partes</h3>
+                  <p className="text-[10px] text-slate-500 font-bold uppercase mt-0.5">Consultar Emergencias Atendidas</p>
+                </div>
+              </div>
+            </Link>
+
+            <div 
+              onClick={() => abrirProtegido("/calificar_personal")}
+              className="bg-white p-5 rounded-2xl shadow-sm border-2 border-slate-300 hover:border-red-600 transition-all cursor-pointer flex items-center justify-between gap-4 h-full"
+            >
+              <div className="flex items-center gap-4">
+                <span className="text-3xl bg-slate-100 p-3 rounded-2xl">📝</span>
+                <div>
+                  <h3 style={{ color: '#000000', fontWeight: '900' }} className="text-xs uppercase">Calificar Personal Operativo</h3>
+                  <p className="text-[10px] text-slate-500 font-bold uppercase mt-0.5">Anexo 1: Checklist Cumplimiento de Funciones Operativas</p>
+                </div>
+              </div>
+              <span className="text-xs bg-red-600 text-white p-1.5 rounded-lg">🔒</span>
             </div>
-            <span className="text-gray-300 group-hover:translate-x-1 transition-transform font-bold text-sm">➔</span>
-          </Link>
 
-          <Link href="/permisos" className="group bg-white p-6 rounded-3xl shadow-sm border border-slate-200 flex items-center gap-4 hover:border-purple-500 hover:shadow-md transition-all active:scale-[0.98]">
-            <div className="w-14 h-14 bg-purple-100 text-purple-600 rounded-2xl flex items-center justify-center text-2xl font-bold group-hover:bg-purple-600 group-hover:text-white transition-colors">🎫</div>
-            <div className="text-left flex-1">
-              <h3 className="text-sm font-black text-gray-800 uppercase tracking-tight">Solicitud de Permiso</h3>
-              <p className="text-gray-400 text-[10px] uppercase font-bold tracking-tight mt-0.5">Autorizaciones de salida de guardia</p>
+            <Link href="/calificar_guardia">
+              <div className="bg-white p-5 rounded-2xl shadow-sm border-2 border-slate-300 hover:border-slate-800 transition-all cursor-pointer flex items-center gap-4 h-full">
+                <span className="text-3xl bg-slate-100 p-3 rounded-2xl">📋</span>
+                <div>
+                  <h3 style={{ color: '#000000', fontWeight: '900' }} className="text-xs uppercase">Control de Unidades, Asistencia y Equipos</h3>
+                  <p className="text-[10px] text-slate-500 font-bold uppercase mt-0.5">Anexo 2. Informe de Guardia </p>
+                </div>
+              </div>
+            </Link>
+
+            <Link href="/calificar_cruzado">
+              <div className="bg-white p-5 rounded-2xl shadow-sm border-2 border-slate-300 hover:border-slate-800 transition-all cursor-pointer flex items-center gap-4 h-full">
+                <span className="text-3xl bg-emerald-100 p-3 rounded-2xl">🔄</span>
+                <div>
+                  <h3 style={{ color: '#000000', fontWeight: '900' }} className="text-xs uppercase">Inspección de Turno Recibido</h3>
+                  <p className="text-[10px] text-slate-500 font-bold uppercase mt-0.5">Anexo 6. Control Cruzado </p>
+                </div>
+              </div>
+            </Link>
+
+            <div 
+              onClick={() => abrirProtegido("/entrenamiento")}
+              className="bg-white p-5 rounded-2xl shadow-sm border-2 border-slate-300 hover:border-red-600 transition-all cursor-pointer flex items-center justify-between gap-4 h-full"
+            >
+              <div className="flex items-center gap-4">
+                <span className="text-3xl bg-blue-100 p-3 rounded-2xl">🏋️‍♂️</span>
+                <div>
+                  <h3 style={{ color: '#000000', fontWeight: '900' }} className="text-xs uppercase">Entrenamientos</h3>
+                  <p className="text-[10px] text-slate-500 font-bold uppercase mt-0.5">Registro Sesiones cumplidas</p>
+                </div>
+              </div>
+              <span className="text-xs bg-red-600 text-white p-1.5 rounded-lg">🔒</span>
             </div>
-            <span className="text-gray-300 group-hover:translate-x-1 transition-transform font-bold text-sm">➔</span>
-          </Link>
 
-        </div>
+            <Link href="/anexo7">
+              <div className="bg-white p-5 rounded-2xl shadow-sm border-2 border-slate-300 hover:border-slate-800 transition-all cursor-pointer flex items-center gap-4 h-full">
+                <span className="text-3xl bg-amber-100 p-3 rounded-2xl">📜</span>
+                <div>
+                  <h3 style={{ color: '#000000', fontWeight: '900' }} className="text-xs uppercase">Normativa de Activación</h3>
+                  <p className="text-[10px] text-slate-500 font-bold uppercase mt-0.5">Anexo 7. Proceso de Activación y Control del Personal Franco</p>
+                </div>
+              </div>
+            </Link>
 
-        {/* BOTÓN SALIR / CERRAR SESIÓN */}
-        <div className="pt-6 flex flex-col gap-2">
-          <button onClick={cerrarSesion}
-                  className="w-full text-center py-3.5 bg-red-50 text-red-700 font-black text-xs uppercase tracking-widest rounded-2xl border border-red-200 shadow-sm hover:bg-red-100 transition-all">
-            🚪 Cerrar Sesión del Turno
-          </button>
-        </div>
+            <Link href="/registro_franco">
+              <div className="bg-white p-5 rounded-2xl shadow-sm border-2 border-slate-300 hover:border-slate-800 transition-all cursor-pointer flex items-center gap-4 h-full">
+                <span className="text-3xl bg-purple-100 p-3 rounded-2xl">🚨</span>
+                <div>
+                  <h3 style={{ color: '#000000', fontWeight: '900' }} className="text-xs uppercase">Francos Activados</h3>
+                  <p className="text-[10px] text-slate-500 font-bold uppercase mt-0.5">Anexo 8. Registro de Activaciones del personal franco disponible</p>
+                </div>
+              </div>
+            </Link>
+
+          </div>
+        </section>
+
+        {/* SOLICITUDES DE PERMISOS */}
+        <section className="bg-white p-6 rounded-3xl shadow-xl border-2 border-slate-300 space-y-4">
+          <div className="flex justify-between items-center border-b-2 border-slate-200 pb-4">
+            <div>
+              <h2 style={{ color: '#000000', fontWeight: '900' }} className="text-base uppercase flex items-center gap-2">
+                ✉️ Solicitudes de Permisos de la Guardia
+              </h2>
+              <p className="text-slate-500 text-xs font-bold uppercase">Registro de ausencias y reemplazos del personal operativo</p>
+            </div>
+            <span className="bg-slate-800 text-white font-black text-xs px-3 py-1 rounded-full uppercase">
+              {permisos.length} Tramitadas
+            </span>
+          </div>
+
+          <div className="space-y-3">
+            {permisos.map((p) => (
+              <div key={p.id} className="p-4 rounded-2xl border-2 border-slate-200 bg-slate-50 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <span style={{ color: '#000000', fontWeight: '900' }} className="text-xs uppercase">{p.bombero}</span>
+                    <span style={{ backgroundColor: '#0f172a', color: '#ffffff' }} className="text-[10px] font-black px-2 py-0.5 rounded uppercase">
+                      {p.tipo}
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-700 font-bold">{p.motivo}</p>
+                  <p className="text-[10px] text-slate-500 font-extrabold uppercase">
+                    🕒 Desde: {p.fechaInicio} | Hasta: {p.fechaFin}
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-3 self-end md:self-center">
+                  <span 
+                    style={{
+                      backgroundColor: p.estado === 'APROBADO' ? '#ecfdf5' : '#fffbeb',
+                      color: p.estado === 'APROBADO' ? '#047857' : '#b45309',
+                      borderColor: p.estado === 'APROBADO' ? '#a7f3d0' : '#fde68a'
+                    }}
+                    className="border-2 font-black text-xs px-3 py-1 rounded-xl uppercase"
+                  >
+                    {p.estado}
+                  </span>
+                  
+                  <button 
+                    onClick={() => abrirVisorPdf(`Solicitud de Permiso - ${p.bombero}`, p.id)}
+                    style={{ backgroundColor: '#0f172a', color: '#ffffff', fontWeight: '900' }}
+                    className="px-4 py-2 rounded-xl text-xs uppercase shadow-sm active:scale-95 cursor-pointer flex items-center gap-1"
+                  >
+                    📄 Ver PDF
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* PARTES RECIENTES */}
+        <section className="bg-white p-6 rounded-3xl shadow-xl border-2 border-slate-300 space-y-4">
+          <div className="flex justify-between items-center border-b-2 border-slate-200 pb-4">
+            <div>
+              <h2 style={{ color: '#000000', fontWeight: '900' }} className="text-base uppercase flex items-center gap-2">
+                🚒 Partes Registrados Recientemente
+              </h2>
+              <p className="text-slate-500 text-xs font-bold uppercase">Últimos informes de emergencias y atenciones de la guardia</p>
+            </div>
+            <span className="bg-red-700 text-white font-black text-xs px-3 py-1 rounded-full uppercase">
+              {partesRecientes.length} Recientes
+            </span>
+          </div>
+
+          <div className="space-y-3">
+            {partesRecientes.map((parte) => (
+              <div key={parte.id} className="p-4 rounded-2xl border-2 border-slate-200 bg-slate-50 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <span style={{ color: '#dc2626', fontWeight: '900' }} className="text-xs uppercase">{parte.numeroParte}</span>
+                    <span style={{ backgroundColor: '#dc2626', color: '#ffffff' }} className="text-[10px] font-black px-2 py-0.5 rounded uppercase">
+                      {parte.tipoEmergencia}
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-800 font-bold">📍 {parte.ubicacion}</p>
+                  <p className="text-[10px] text-slate-500 font-extrabold uppercase">
+                    🕒 {parte.fechaHora} | Elaborado por: {parte.jefeGuardia}
+                  </p>
+                </div>
+
+                <button 
+                  onClick={() => abrirVisorPdf(`Parte Operativo - ${parte.numeroParte}`, parte.id)}
+                  style={{ backgroundColor: '#dc2626', color: '#ffffff', fontWeight: '900' }}
+                  className="px-4 py-2 rounded-xl text-xs uppercase shadow-sm active:scale-95 cursor-pointer flex items-center gap-1 self-end md:self-center"
+                >
+                  📄 Ver PDF
+                </button>
+              </div>
+            ))}
+          </div>
+        </section>
 
       </div>
+
+      {/* MODAL PIN DE SEGURIDAD (5353) */}
+      {pinModalAbierto && (
+        <div className="fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white p-6 md:p-8 rounded-3xl shadow-2xl border-4 border-slate-800 max-w-sm w-full space-y-4 text-center">
+            <span className="text-4xl block">🔒</span>
+            <div>
+              <h3 style={{ color: '#000000', fontWeight: '900' }} className="text-base uppercase">
+                Acceso Restringido
+              </h3>
+              <p className="text-slate-500 text-xs font-bold uppercase mt-1">
+                Ingrese el PIN de Seguridad para continuar
+              </p>
+            </div>
+
+            <form onSubmit={verificarPin} className="space-y-4">
+              <input 
+                type="password" 
+                maxLength={4}
+                value={pinIngresado}
+                onChange={(e) => setPinIngresado(e.target.value)}
+                placeholder="****"
+                style={{ color: '#000000', backgroundColor: '#f1f5f9', borderColor: errorPin ? '#dc2626' : '#94a3b8', borderWidth: '3px', fontWeight: '900' }}
+                className="w-full p-3 rounded-2xl text-center text-2xl tracking-widest outline-none"
+                autoFocus
+              />
+
+              {errorPin && (
+                <p style={{ color: '#dc2626', fontWeight: '900' }} className="text-xs uppercase">
+                  ⚠️ PIN Incorrecto. Intente de nuevo.
+                </p>
+              )}
+
+              <div className="grid grid-cols-2 gap-2">
+                <button 
+                  type="button"
+                  onClick={() => setPinModalAbierto(false)}
+                  style={{ backgroundColor: '#cbd5e1', color: '#0f172a', fontWeight: '900' }}
+                  className="py-3 rounded-xl text-xs uppercase cursor-pointer"
+                >
+                  Cancelar
+                </button>
+                <button 
+                  type="submit"
+                  style={{ backgroundColor: '#dc2626', color: '#ffffff', fontWeight: '900' }}
+                  className="py-3 rounded-xl text-xs uppercase shadow-md hover:bg-red-700 cursor-pointer"
+                >
+                  Ingresar
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL VISOR PDF */}
+      {modalPdfAbierto && (
+        <div className="fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl shadow-2xl border-4 border-slate-800 max-w-4xl w-full h-[85vh] flex flex-col overflow-hidden">
+            
+            <div style={{ backgroundColor: '#0f172a' }} className="p-4 text-white flex justify-between items-center">
+              <h3 className="text-xs font-black uppercase text-white flex items-center gap-2">
+                📄 Previsualizador Documental • {tituloPdfModal}
+              </h3>
+              <button 
+                onClick={() => setModalPdfAbierto(false)}
+                className="bg-red-600 text-white rounded-full w-7 h-7 flex items-center justify-center font-black text-xs cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="flex-1 bg-slate-100 p-4 flex items-center justify-center">
+              <div className="bg-white w-full h-full rounded-2xl border-2 border-slate-300 p-8 shadow-inner overflow-y-auto space-y-6">
+                <div className="border-b-4 border-slate-800 pb-4 text-center space-y-1">
+                  <h4 className="font-black text-base text-slate-900 uppercase">CUERPO DE BOMBEROS EL EMPALME</h4>
+                  <p className="text-xs font-bold text-slate-600 uppercase">{tituloPdfModal}</p>
+                  <p className="text-[10px] text-slate-400 font-bold uppercase">Vista Oficial de Documento Electrónico</p>
+                </div>
+
+                <div className="space-y-4 text-xs text-slate-800">
+                  <div className="p-4 bg-slate-50 rounded-xl border border-slate-200">
+                    <p className="font-bold text-slate-900 uppercase">Estado del Registro: <span className="text-emerald-700 font-black">VALIDADO / OFICIAL</span></p>
+                    <p className="text-slate-500 font-semibold mt-1">Este documento ha sido generado por el Sistema de Control Operativo y visualizado sin descarga directa conforme a la norma institucional.</p>
+                  </div>
+
+                  <div className="h-64 bg-slate-50 rounded-xl border-2 border-dashed border-slate-300 flex flex-col items-center justify-center text-slate-400 font-bold text-xs uppercase gap-2">
+                    <span className="text-4xl">📄</span>
+                    <span>[ Previsualización de PDF Integrada ]</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="p-3 bg-slate-100 border-t border-slate-300 flex justify-end">
+              <button 
+                onClick={() => setModalPdfAbierto(false)}
+                style={{ backgroundColor: '#0f172a', color: '#ffffff', fontWeight: '900' }}
+                className="px-5 py-2.5 rounded-xl text-xs uppercase cursor-pointer"
+              >
+                Cerrar Previsualización
+              </button>
+            </div>
+
+          </div>
+        </div>
+      )}
+
     </main>
   );
 }

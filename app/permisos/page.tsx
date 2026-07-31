@@ -15,8 +15,8 @@ export default function SolicitudPermisoPage() {
   const [cargo, setCargo] = useState("");
   const [cedula, setCedula] = useState("");
 
-  // Motivo de la Salida
-  const [motivo, setMotivo] = useState("Cita médica");
+  // Motivo de la Salida (Actualizado con los motivos oficiales)
+  const [motivo, setMotivo] = useState("PERMISO - ATENCIÓN MEDICA");
   const [detalleMotivo, setDetalleMotivo] = useState("");
 
   // Tiempos
@@ -34,6 +34,19 @@ export default function SolicitudPermisoPage() {
   const [observaciones, setObservaciones] = useState("");
   const [respaldoDocumental, setRespaldoDocumental] = useState("");
 
+  // LISTA DE MOTIVOS OFICIALES DE LA IMAGEN
+  const opcionesMotivos = [
+    "PERMISO - ESTUDIOS REGULARES",
+    "PERMISO - ATENCIÓN MEDICA",
+    "PERMISO - CUIDADO DEL RECIEN NACIDO",
+    "PERMISO - REPRESENTACIÓN DE UNA ASOCIACIÓN LABORAL",
+    "PERMISO - CUIDADO DE FAMILIARES CON DISCAPACIDADES",
+    "PERMISO - MATRICULACIÓN DE HIJOS O HIJAS",
+    "PERMISO - PARTICULAR IMPUTABLE A VACACIONES",
+    "PERMISO - VACACIONES",
+    "ASUNTO OFICIAL"
+  ];
+
   useEffect(() => {
     const date = new Date();
     setFecha(date.toISOString().split('T')[0]);
@@ -44,7 +57,7 @@ export default function SolicitudPermisoPage() {
     }
   }, []);
 
-  const enviarSolicitud = (e: React.FormEvent) => {
+ const enviarSolicitud = (e: React.FormEvent) => {
     e.preventDefault();
     setEnviadoExitoso(true);
 
@@ -55,9 +68,9 @@ export default function SolicitudPermisoPage() {
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(13);
     doc.setFont("helvetica", "bold");
-    doc.text("ANEXO 8: REGISTRO FORMAL DE AUTORIZACIÓN DE SALIDA EN TURNO", 12, 16);
+    doc.text("REGISTRO FORMAL DE AUTORIZACIÓN DE SALIDA EN TURNO", 12, 16);
     doc.setFontSize(9);
-    doc.text("CUERPO DE BOMBEROS EL EMPALME - SISTEMA OPERATIVO", 12, 24);
+    doc.text("CUERPO DE BOMBEROS EL EMPALME", 12, 24);
 
     doc.setTextColor(0, 0, 0);
     doc.setFontSize(10);
@@ -146,21 +159,32 @@ export default function SolicitudPermisoPage() {
     y += 6;
     doc.setFont("helvetica", "normal");
     doc.text(respaldoDocumental || "No adjunta / No aplica.", 15, y);
-    y += 15;
+    
+    // POSICIÓN DE FIRMAS
+    y += 25;
 
-    doc.setDrawColor(150, 150, 150);
-    doc.line(25, y + 15, 85, y + 15);
-    doc.line(125, y + 15, 185, y + 15);
-
+    doc.setDrawColor(0, 0, 0);
+    doc.setLineWidth(0.5);
+    
+    // FIRMA 1: SOLICITANTE
+    doc.line(20, y, 90, y);
     doc.setFontSize(8);
     doc.setFont("helvetica", "bold");
-    doc.text("FIRMA DEL SERVIDOR SOLICITANTE", 55, y + 20, { align: "center" });
-    doc.text(`FIRMA JEFE DE LA ${guardiaActiva.toUpperCase()}`, 155, y + 20, { align: "center" });
+    doc.text(nombres ? nombres.toUpperCase() : "NOMBRE DEL BOMBERO", 55, y + 5, { align: "center" });
+    doc.setFont("helvetica", "normal");
+    doc.text("SOLICITANTE", 55, y + 9, { align: "center" });
+
+    // FIRMA 2: JEFE DE GUARDIA
+    doc.line(120, y, 190, y);
+    doc.setFont("helvetica", "bold");
+    doc.text("SBTE. VICENTE ESPINOZA CONFORME", 155, y + 5, { align: "center" });
+    doc.setFont("helvetica", "normal");
+    doc.text("JEFE DE GUARDIA", 155, y + 9, { align: "center" });
 
     doc.save(`Permiso_${cedula || 'Servidor'}_${guardiaActiva.replace(" ", "_")}.pdf`);
   };
 
-  // ESTILOS INLINE DE ALTO CONTRAS
+  // ESTILOS INLINE DE ALTO CONTRASTE
   const estiloLabel = { color: '#0f172a', fontWeight: '900', fontSize: '11px', textTransform: 'uppercase' as const };
   const estiloInput = { color: '#000000', backgroundColor: '#ffffff', borderColor: '#94a3b8', borderWidth: '2px', fontWeight: 'bold' };
   const estiloTituloSeccion = { color: '#581c87', fontWeight: '900', fontSize: '13px', textTransform: 'uppercase' as const };
@@ -280,17 +304,11 @@ export default function SolicitudPermisoPage() {
             </div>
           </section>
 
-          {/* SECCIÓN 3: MOTIVO DE LA SALIDA */}
+          {/* SECCIÓN 3: MOTIVO DE LA SALIDA (OPCIONES REGLAMENTARIAS) */}
           <section className="space-y-4 border-b-2 border-slate-200 pb-6">
             <h2 style={estiloTituloSeccion} className="border-l-4 border-purple-700 pl-2">Motivo de la Salida (Marcar una opción)</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              {[
-                "Cita médica",
-                "Malestar general / Enfermedad",
-                "Situación familiar de emergencia",
-                "Asunto personal (especifique)",
-                "Otro (detalle)"
-              ].map((opcion, idx) => (
+              {opcionesMotivos.map((opcion, idx) => (
                 <label 
                   key={idx} 
                   style={{
@@ -308,7 +326,7 @@ export default function SolicitudPermisoPage() {
                     onChange={(e) => setMotivo(e.target.value)} 
                     className="accent-purple-800 w-4 h-4" 
                   />
-                  <span style={{ color: '#000000', fontWeight: '900', fontSize: '13px' }}>{opcion}</span>
+                  <span style={{ color: '#000000', fontWeight: '900', fontSize: '12px' }}>{opcion}</span>
                 </label>
               ))}
             </div>
